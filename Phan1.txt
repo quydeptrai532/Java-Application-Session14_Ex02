@@ -1,0 +1,7 @@
+Phần 1 - Phân tích logic
+Tại sao đơn hàng bị đổi trạng thái thành "CANCELLED" dù bước "Hoàn kho" bị lỗi?
+Khi không có Transaction, Hibernate hoạt động ở chế độ auto-commit (tùy cấu hình) hoặc lưu tạm vào Persistence Context. Khi lệnh session.update(order) chạy qua, trạng thái đơn hàng trong bộ nhớ đã được sửa thành CANCELLED.
+Tiếp theo, nếu lệnh lấy Product bị lỗi (ví dụ order.getProductId() trả về null gây ra lỗi NullPointerException), luồng code nhảy vọt vào khối catch. Tuy nhiên, vì không có lệnh rollback(), những dữ liệu đã thay đổi ở bước 1 vẫn được đẩy xuống database thành công.
+
+Thiệt hại cho kho hàng:
+Điều này gây ra hiện tượng "Thất thoát tồn kho ảo". Khách hàng nhìn thấy đơn hàng đã bị hủy, hệ thống báo hủy thành công, nhưng số lượng sản phẩm vật lý trong kho thì không được cộng lại. Kết quả là hàng có trong kho nhưng trên hệ thống báo hết hàng, dẫn đến mất cơ hội bán sản phẩm đó cho người khác.
